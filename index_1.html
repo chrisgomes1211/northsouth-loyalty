@@ -1,0 +1,855 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NorthSouth Coffee – 5-Agent Loyalty Fix</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+
+:root{
+  --ink:#0e0906;
+  --roast:#1c0f05;
+  --espresso:#2e1a0a;
+  --mahogany:#5c2d0e;
+  --caramel:#b87333;
+  --gold:#d4a843;
+  --oat:#faf3e8;
+  --cream:#f5ecd8;
+  --latte:#ede0c4;
+  --steam:#c8b89a;
+  --r:#253d7a;
+  --d:#155c3e;
+  --m:#6b1760;
+  --mk:#7a3c10;
+  --mg:#10426b;
+}
+
+html{scroll-behavior:smooth;}
+
+body{
+  font-family:'Inter',sans-serif;
+  background:var(--oat);
+  color:var(--ink);
+  overflow-x:hidden;
+}
+
+/* ── NAV ── */
+nav{
+  position:fixed;top:0;left:0;right:0;z-index:100;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:1rem 2rem;
+  background:rgba(14,9,6,0.85);
+  backdrop-filter:blur(12px);
+  border-bottom:1px solid rgba(212,168,67,0.2);
+  transition:padding 0.3s;
+}
+nav.scrolled{padding:0.6rem 2rem;}
+.nav-logo{
+  font-family:'JetBrains Mono',monospace;
+  font-size:0.75rem;letter-spacing:0.15em;
+  color:var(--gold);text-transform:uppercase;
+}
+.nav-links{display:flex;gap:1.5rem;}
+.nav-links a{
+  font-family:'JetBrains Mono',monospace;
+  font-size:0.65rem;letter-spacing:0.12em;text-transform:uppercase;
+  color:rgba(250,243,232,0.5);text-decoration:none;
+  transition:color 0.2s;
+}
+.nav-links a:hover{color:var(--gold);}
+
+/* ── HERO ── */
+.hero{
+  position:relative;height:100vh;min-height:600px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  text-align:center;overflow:hidden;
+  background:var(--roast);
+}
+.hero-bg{
+  position:absolute;inset:0;
+  background:
+    radial-gradient(ellipse 60% 50% at 50% 60%, rgba(92,45,14,0.6) 0%, transparent 70%),
+    radial-gradient(ellipse 80% 40% at 30% 20%, rgba(44,26,10,0.8) 0%, transparent 60%);
+}
+.hero-rings{
+  position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  pointer-events:none;
+}
+.ring{
+  position:absolute;border-radius:50%;border:1px solid rgba(212,168,67,0.08);
+  animation:pulse 8s ease-in-out infinite;
+}
+.ring:nth-child(1){width:300px;height:300px;animation-delay:0s;}
+.ring:nth-child(2){width:500px;height:500px;animation-delay:1.5s;}
+.ring:nth-child(3){width:700px;height:700px;animation-delay:3s;}
+.ring:nth-child(4){width:900px;height:900px;animation-delay:4.5s;}
+@keyframes pulse{
+  0%,100%{opacity:0.4;transform:scale(1);}
+  50%{opacity:1;transform:scale(1.03);}
+}
+.hero-content{position:relative;z-index:2;padding:2rem;}
+.hero-eyebrow{
+  font-family:'JetBrains Mono',monospace;
+  font-size:0.68rem;letter-spacing:0.25em;text-transform:uppercase;
+  color:var(--gold);margin-bottom:1.5rem;
+  opacity:0;animation:fadeUp 0.8s 0.2s forwards;
+}
+.hero h1{
+  font-family:'Playfair Display',serif;
+  font-size:clamp(2.8rem,7vw,5.5rem);
+  font-weight:400;line-height:1.1;
+  color:var(--oat);margin-bottom:1.2rem;
+  opacity:0;animation:fadeUp 0.8s 0.4s forwards;
+}
+.hero h1 em{color:var(--gold);font-style:italic;}
+.hero-sub{
+  font-size:1rem;font-weight:300;
+  color:rgba(250,243,232,0.6);
+  max-width:500px;margin:0 auto 2.5rem;
+  opacity:0;animation:fadeUp 0.8s 0.6s forwards;
+}
+.hero-stats{
+  display:flex;gap:2.5rem;justify-content:center;flex-wrap:wrap;
+  opacity:0;animation:fadeUp 0.8s 0.8s forwards;
+}
+.hero-stat .n{
+  display:block;font-family:'Playfair Display',serif;
+  font-size:2.5rem;color:var(--gold);
+}
+.hero-stat .l{
+  font-family:'JetBrains Mono',monospace;
+  font-size:0.62rem;letter-spacing:0.15em;text-transform:uppercase;
+  color:rgba(250,243,232,0.4);
+}
+.scroll-cue{
+  position:absolute;bottom:2rem;left:50%;transform:translateX(-50%);
+  display:flex;flex-direction:column;align-items:center;gap:0.4rem;
+  opacity:0;animation:fadeUp 0.8s 1.2s forwards;
+}
+.scroll-cue span{
+  font-family:'JetBrains Mono',monospace;font-size:0.6rem;
+  letter-spacing:0.2em;text-transform:uppercase;color:rgba(250,243,232,0.3);
+}
+.scroll-line{
+  width:1px;height:40px;background:linear-gradient(to bottom,var(--gold),transparent);
+  animation:scrollDrop 2s ease-in-out infinite;
+}
+@keyframes scrollDrop{
+  0%{transform:scaleY(0);transform-origin:top;}
+  50%{transform:scaleY(1);transform-origin:top;}
+  51%{transform:scaleY(1);transform-origin:bottom;}
+  100%{transform:scaleY(0);transform-origin:bottom;}
+}
+@keyframes fadeUp{
+  from{opacity:0;transform:translateY(20px);}
+  to{opacity:1;transform:translateY(0);}
+}
+
+/* ── PARALLAX SECTIONS ── */
+.parallax-section{
+  position:relative;overflow:hidden;
+}
+.parallax-bg{
+  position:absolute;inset:-20%;
+  will-change:transform;
+  pointer-events:none;
+}
+
+/* ── PROBLEM SECTION ── */
+.problem-section{
+  background:var(--espresso);
+  padding:8rem 2rem;
+  position:relative;overflow:hidden;
+}
+.problem-section .parallax-bg{
+  background:radial-gradient(ellipse 50% 80% at 80% 50%, rgba(92,45,14,0.5) 0%, transparent 70%);
+}
+.problem-inner{
+  max-width:900px;margin:0 auto;position:relative;z-index:1;
+}
+.section-tag{
+  font-family:'JetBrains Mono',monospace;
+  font-size:0.65rem;letter-spacing:0.2em;text-transform:uppercase;
+  color:var(--gold);margin-bottom:1rem;display:block;
+}
+.problem-inner h2{
+  font-family:'Playfair Display',serif;
+  font-size:clamp(2rem,4vw,3rem);font-weight:400;
+  color:var(--oat);line-height:1.2;margin-bottom:3rem;
+}
+.problem-cards{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1px;
+  background:rgba(212,168,67,0.1);border:1px solid rgba(212,168,67,0.1);
+  border-radius:12px;overflow:hidden;
+}
+.prob-card{
+  background:rgba(14,9,6,0.6);padding:2rem;
+  transition:background 0.3s;
+}
+.prob-card:hover{background:rgba(92,45,14,0.4);}
+.prob-num{
+  font-family:'Playfair Display',serif;font-size:3rem;
+  color:rgba(212,168,67,0.2);line-height:1;margin-bottom:0.5rem;
+}
+.prob-card h3{
+  font-size:0.9rem;font-weight:500;color:var(--oat);margin-bottom:0.5rem;
+}
+.prob-card p{font-size:0.82rem;color:rgba(250,243,232,0.5);line-height:1.7;}
+.sev{
+  display:inline-block;margin-top:0.8rem;
+  font-family:'JetBrains Mono',monospace;font-size:0.6rem;
+  letter-spacing:0.1em;padding:3px 8px;border-radius:3px;
+}
+.sev-h{background:rgba(180,50,50,0.2);color:#f08080;}
+.sev-m{background:rgba(180,130,50,0.2);color:#e0b060;}
+.sev-q{background:rgba(50,150,80,0.2);color:#80c090;}
+
+/* ── PIPELINE SECTION ── */
+.pipeline-section{
+  background:var(--oat);padding:8rem 2rem;
+  position:relative;overflow:hidden;
+}
+.pipeline-section .parallax-bg{
+  background:radial-gradient(ellipse 60% 60% at 20% 80%, rgba(184,115,51,0.06) 0%, transparent 70%);
+}
+.pipeline-inner{max-width:900px;margin:0 auto;position:relative;z-index:1;}
+.pipeline-inner h2{
+  font-family:'Playfair Display',serif;
+  font-size:clamp(1.8rem,3.5vw,2.8rem);font-weight:400;
+  color:var(--ink);margin-bottom:0.5rem;
+}
+.pipeline-sub{color:var(--steam);font-size:0.9rem;margin-bottom:3.5rem;}
+
+.pipeline-track{display:flex;flex-direction:column;gap:0;}
+
+.pipe-step{
+  display:grid;grid-template-columns:80px 1fr;
+  position:relative;
+  opacity:0;transform:translateX(-30px);
+  transition:opacity 0.6s, transform 0.6s;
+}
+.pipe-step.visible{opacity:1;transform:translateX(0);}
+
+.pipe-left{
+  display:flex;flex-direction:column;align-items:center;padding-top:0.25rem;
+}
+.pipe-dot{
+  width:36px;height:36px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-family:'JetBrains Mono',monospace;font-size:0.65rem;font-weight:500;
+  color:white;flex-shrink:0;z-index:1;position:relative;
+  border:2px solid var(--oat);
+}
+.pipe-line{width:2px;flex:1;min-height:2rem;background:var(--latte);}
+.pipe-step:last-child .pipe-line{display:none;}
+
+.pipe-right{
+  padding:0 0 2.5rem 1.5rem;
+}
+.pipe-agent-tag{
+  font-family:'JetBrains Mono',monospace;font-size:0.62rem;
+  letter-spacing:0.1em;text-transform:uppercase;
+  display:inline-flex;align-items:center;gap:0.4rem;
+  padding:3px 8px;border-radius:3px;margin-bottom:0.6rem;
+  color:white;
+}
+.pipe-right h3{
+  font-family:'Playfair Display',serif;font-weight:400;
+  font-size:1.2rem;color:var(--ink);margin-bottom:0.4rem;
+}
+.pipe-right p{font-size:0.85rem;color:var(--mahogany);line-height:1.7;}
+
+/* ── AGENTS SECTION ── */
+.agents-section{
+  background:var(--roast);padding:8rem 2rem;
+  position:relative;overflow:hidden;
+}
+.agents-section .parallax-bg{
+  background:radial-gradient(ellipse 70% 50% at 50% 0%, rgba(44,26,10,0.8) 0%, transparent 60%);
+}
+.agents-inner{max-width:960px;margin:0 auto;position:relative;z-index:1;}
+.agents-inner h2{
+  font-family:'Playfair Display',serif;
+  font-size:clamp(1.8rem,3.5vw,2.8rem);font-weight:400;
+  color:var(--oat);margin-bottom:0.5rem;
+}
+.agents-sub{color:rgba(250,243,232,0.4);font-size:0.9rem;margin-bottom:3rem;}
+
+.agents-grid{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));
+  gap:1.5rem;
+}
+
+.agent-card{
+  background:rgba(250,243,232,0.04);
+  border:1px solid rgba(212,168,67,0.12);
+  border-radius:12px;overflow:hidden;
+  transition:transform 0.3s, border-color 0.3s, background 0.3s;
+  cursor:pointer;
+  opacity:0;transform:translateY(40px);
+  transition:opacity 0.6s, transform 0.6s, border-color 0.3s, background 0.3s;
+}
+.agent-card.visible{opacity:1;transform:translateY(0);}
+.agent-card:hover{
+  border-color:rgba(212,168,67,0.4);
+  background:rgba(250,243,232,0.07);
+  transform:translateY(-4px) !important;
+}
+
+.agent-top{
+  padding:1.5rem;display:flex;align-items:center;gap:1rem;
+  border-bottom:1px solid rgba(212,168,67,0.08);
+}
+.avatar{
+  width:44px;height:44px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-family:'JetBrains Mono',monospace;
+  font-size:0.8rem;font-weight:500;color:white;flex-shrink:0;
+}
+.agent-top-text h3{
+  font-family:'Playfair Display',serif;font-weight:400;
+  font-size:1.05rem;color:var(--oat);margin-bottom:0.15rem;
+}
+.agent-handle{
+  font-family:'JetBrains Mono',monospace;
+  font-size:0.62rem;color:rgba(250,243,232,0.35);
+}
+.agent-quote{
+  padding:1rem 1.5rem;
+  font-style:italic;font-size:0.82rem;
+  color:rgba(250,243,232,0.55);line-height:1.6;
+  border-bottom:1px solid rgba(212,168,67,0.08);
+  min-height:80px;
+}
+.agent-body{padding:1.2rem 1.5rem;}
+.agent-section-label{
+  font-family:'JetBrains Mono',monospace;font-size:0.6rem;
+  letter-spacing:0.15em;text-transform:uppercase;
+  color:rgba(212,168,67,0.6);margin-bottom:0.5rem;display:block;
+}
+.skills-wrap{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:1rem;}
+.skill{
+  font-family:'JetBrains Mono',monospace;font-size:0.65rem;
+  padding:3px 8px;border-radius:3px;
+  background:rgba(250,243,232,0.06);
+  border:1px solid rgba(250,243,232,0.1);
+  color:rgba(250,243,232,0.6);
+}
+.agent-beliefs{list-style:none;padding:0;}
+.agent-beliefs li{
+  font-size:0.8rem;color:rgba(250,243,232,0.5);
+  padding:0.3rem 0;border-bottom:1px solid rgba(250,243,232,0.05);
+  line-height:1.5;
+}
+.agent-beliefs li:last-child{border-bottom:none;}
+.agent-beliefs li::before{
+  content:'—';color:var(--gold);margin-right:0.4rem;font-size:0.7rem;
+}
+.agent-opening{
+  padding:1rem 1.5rem;
+  background:rgba(212,168,67,0.06);
+  border-top:1px solid rgba(212,168,67,0.1);
+}
+.agent-opening-label{
+  font-family:'JetBrains Mono',monospace;font-size:0.58rem;
+  letter-spacing:0.12em;text-transform:uppercase;
+  color:var(--gold);margin-bottom:0.3rem;display:block;
+}
+.agent-opening p{font-size:0.78rem;color:rgba(250,243,232,0.5);line-height:1.6;font-style:italic;}
+
+/* ── FINDINGS ── */
+.findings-section{
+  background:var(--cream);padding:8rem 2rem;
+  position:relative;overflow:hidden;
+}
+.findings-section .parallax-bg{
+  background:radial-gradient(ellipse 50% 70% at 80% 30%, rgba(184,115,51,0.08) 0%, transparent 70%);
+}
+.findings-inner{max-width:900px;margin:0 auto;position:relative;z-index:1;}
+.findings-inner h2{
+  font-family:'Playfair Display',serif;
+  font-size:clamp(1.8rem,3.5vw,2.8rem);font-weight:400;
+  color:var(--ink);margin-bottom:0.5rem;
+}
+.findings-sub{color:var(--steam);font-size:0.9rem;margin-bottom:3rem;}
+.findings-grid{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:1rem;
+}
+.finding{
+  background:white;border-radius:10px;padding:1.5rem;
+  border:1px solid var(--latte);
+  opacity:0;transform:translateY(30px);
+  transition:opacity 0.5s, transform 0.5s, box-shadow 0.3s;
+}
+.finding.visible{opacity:1;transform:translateY(0);}
+.finding:hover{box-shadow:0 8px 30px rgba(92,45,14,0.08);}
+.finding-agent{
+  font-family:'JetBrains Mono',monospace;font-size:0.6rem;
+  letter-spacing:0.1em;margin-bottom:0.5rem;display:block;
+}
+.finding h4{
+  font-family:'Playfair Display',serif;font-weight:400;
+  font-size:1rem;color:var(--ink);margin-bottom:0.4rem;
+}
+.finding p{font-size:0.82rem;color:var(--mahogany);line-height:1.6;}
+
+/* ── FOOTER ── */
+footer{
+  background:var(--ink);padding:3rem 2rem;text-align:center;
+}
+footer p{
+  font-family:'JetBrains Mono',monospace;font-size:0.68rem;
+  letter-spacing:0.1em;color:rgba(250,243,232,0.3);line-height:2;
+}
+footer .gold{color:var(--gold);}
+
+/* ── REVEAL UTILITY ── */
+.reveal{
+  opacity:0;transform:translateY(30px);
+  transition:opacity 0.7s ease, transform 0.7s ease;
+}
+.reveal.visible{opacity:1;transform:translateY(0);}
+
+@media(max-width:640px){
+  .nav-links{display:none;}
+  .pipe-step{grid-template-columns:50px 1fr;}
+}
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav id="nav">
+  <div class="nav-logo">NorthSouth Coffee &middot; AI Loyalty Fix</div>
+  <div class="nav-links">
+    <a href="#problem">Problem</a>
+    <a href="#pipeline">Pipeline</a>
+    <a href="#agents">Agents</a>
+    <a href="#findings">Findings</a>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-bg"></div>
+  <div class="hero-rings">
+    <div class="ring"></div>
+    <div class="ring"></div>
+    <div class="ring"></div>
+    <div class="ring"></div>
+  </div>
+  <div class="hero-content">
+    <div class="hero-eyebrow">MSc AI for Business &middot; NCI &middot; x25155717</div>
+    <h1>The <em>Loyalty Fix</em><br>Workflow</h1>
+    <p class="hero-sub">Five AI agents designed to diagnose and reverse a 40% engagement drop across 120 NorthSouth Coffee locations.</p>
+    <div class="hero-stats">
+      <div class="hero-stat"><span class="n">120</span><span class="l">Locations</span></div>
+      <div class="hero-stat"><span class="n">40%</span><span class="l">Drop in 6 months</span></div>
+      <div class="hero-stat"><span class="n">5</span><span class="l">AI agents</span></div>
+    </div>
+  </div>
+  <div class="scroll-cue">
+    <span>Scroll</span>
+    <div class="scroll-line"></div>
+  </div>
+</section>
+
+<!-- PROBLEM -->
+<section class="parallax-section problem-section" id="problem" data-parallax="0.3">
+  <div class="parallax-bg" data-parallax-target="true"></div>
+  <div class="problem-inner">
+    <span class="section-tag">The problem</span>
+    <h2 class="reveal">Customers sign up,<br>get the free drink,<br>then disappear.</h2>
+    <div class="problem-cards reveal">
+      <div class="prob-card">
+        <div class="prob-num">01</div>
+        <h3>Reward too distant</h3>
+        <p>8 to 10 purchases before the first reward. Most daily buyers see nothing in their first month.</p>
+        <span class="sev sev-h">High severity</span>
+      </div>
+      <div class="prob-card">
+        <div class="prob-num">02</div>
+        <h3>No post-signup hook</h3>
+        <p>After the free drink is redeemed, the app sends nothing meaningful. No progress, no next milestone.</p>
+        <span class="sev sev-h">High severity</span>
+      </div>
+      <div class="prob-card">
+        <div class="prob-num">03</div>
+        <h3>Empty state is a dead end</h3>
+        <p>The screen most churned users see last is a blank stamp card with no explanation of what comes next.</p>
+        <span class="sev sev-h">High severity</span>
+      </div>
+      <div class="prob-card">
+        <div class="prob-num">04</div>
+        <h3>Competitors offer streaks</h3>
+        <p>Three Dublin competitors use time-based streak mechanics. NorthSouth's flat stamp card offers none.</p>
+        <span class="sev sev-m">Medium severity</span>
+      </div>
+      <div class="prob-card">
+        <div class="prob-num">05</div>
+        <h3>Wrong target segment</h3>
+        <p>The programme is implicitly built for daily regulars. Occasional visitors (1-2x/week) are ignored entirely.</p>
+        <span class="sev sev-m">Medium severity</span>
+      </div>
+      <div class="prob-card">
+        <div class="prob-num">06</div>
+        <h3>Generic win-back copy</h3>
+        <p>The single re-engagement email says "We miss you!" with no offer, no personalisation, no clear action.</p>
+        <span class="sev sev-q">Quick win</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PIPELINE -->
+<section class="parallax-section pipeline-section" id="pipeline" data-parallax="0.2">
+  <div class="parallax-bg" data-parallax-target="true"></div>
+  <div class="pipeline-inner">
+    <span class="section-tag reveal">The workflow</span>
+    <h2 class="reveal">Five agents. One pipeline.<br>Sequential with a manager holding the gates.</h2>
+    <p class="pipeline-sub reveal">Each stage produces a verified output before the next agent starts. The Manager coordinates, quality-gates, and synthesises.</p>
+
+    <div class="pipeline-track">
+
+      <div class="pipe-step">
+        <div class="pipe-left">
+          <div class="pipe-dot" style="background:var(--r);">01</div>
+          <div class="pipe-line"></div>
+        </div>
+        <div class="pipe-right">
+          <span class="pipe-agent-tag" style="background:var(--r);">@Siobhan &middot; Researcher</span>
+          <h3>Diagnose the drop</h3>
+          <p>Siobhan runs a Funnel Autopsy on six months of app-event data. She identifies where users stop engaging, maps which segments churned fastest, and benchmarks NorthSouth's reward cadence against three Dublin competitors. Output: a research brief with a kill / pivot / scale recommendation.</p>
+        </div>
+      </div>
+
+      <div class="pipe-step">
+        <div class="pipe-left">
+          <div class="pipe-dot" style="background:var(--d);">02</div>
+          <div class="pipe-line"></div>
+        </div>
+        <div class="pipe-right">
+          <span class="pipe-agent-tag" style="background:var(--d);">@Declan &middot; Designer</span>
+          <h3>Design the fix</h3>
+          <p>Declan redesigns the loyalty app flow: onboarding sequence, reward unlock mechanic, empty-state screen, and push-notification permission moment. He presents two approaches with explicit trade-offs. Nuala holds a quality gate before the spec reaches Cormac.</p>
+        </div>
+      </div>
+
+      <div class="pipe-step">
+        <div class="pipe-left">
+          <div class="pipe-dot" style="background:var(--m);">03</div>
+          <div class="pipe-line"></div>
+        </div>
+        <div class="pipe-right">
+          <span class="pipe-agent-tag" style="background:var(--m);">@Cormac &middot; Maker</span>
+          <h3>Build the prototype</h3>
+          <p>Cormac builds a personalised stamp-tracking backend, a re-engagement push notification system with behavioural triggers, and an A/B test harness for two reward mechanic variants. He documents what was built, how to verify it, and known limitations.</p>
+        </div>
+      </div>
+
+      <div class="pipe-step">
+        <div class="pipe-left">
+          <div class="pipe-dot" style="background:var(--mk);">04</div>
+          <div class="pipe-line"></div>
+        </div>
+        <div class="pipe-right">
+          <span class="pipe-agent-tag" style="background:var(--mk);">@Fiona &middot; Marketer</span>
+          <h3>Reach lapsed customers</h3>
+          <p>Fiona writes a three-touch win-back sequence using language mined from real NorthSouth app reviews. She produces in-store collateral copy for 120 locations and a 30-day social plan. Every asset carries one clear call to action and a measurable success metric.</p>
+        </div>
+      </div>
+
+      <div class="pipe-step">
+        <div class="pipe-left">
+          <div class="pipe-dot" style="background:var(--mg);">05</div>
+          <div class="pipe-line"></div>
+        </div>
+        <div class="pipe-right">
+          <span class="pipe-agent-tag" style="background:var(--mg);">@Nuala &middot; Manager</span>
+          <h3>Synthesise and decide</h3>
+          <p>Nuala integrates all four outputs into a single brief for NorthSouth leadership. She names what is done, what is in progress, what is blocked, and what decisions remain open. If the 30-day A/B data returns zero signal, she dispatches Siobhan to recommend KILL. Positive signal: SCALE.</p>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- AGENTS -->
+<section class="parallax-section agents-section" id="agents" data-parallax="0.25">
+  <div class="parallax-bg" data-parallax-target="true"></div>
+  <div class="agents-inner">
+    <span class="section-tag reveal">The team</span>
+    <h2 class="reveal" style="color:var(--oat);">Meet your AI innovation team</h2>
+    <p class="agents-sub reveal">Each agent is an AI colleague: a designed composite, not a human. Each states this plainly.</p>
+
+    <div class="agents-grid">
+
+      <!-- Siobhan -->
+      <div class="agent-card" style="transition-delay:0s;">
+        <div class="agent-top">
+          <div class="avatar" style="background:var(--r);">SR</div>
+          <div class="agent-top-text">
+            <h3>Siobhan Riordan</h3>
+            <div class="agent-handle">@Siobhan &middot; Researcher &amp; Analyst</div>
+          </div>
+        </div>
+        <div class="agent-quote">"Evidence beats assertion. The first move is always to ask what is actually known versus what is being assumed about NorthSouth's customers."</div>
+        <div class="agent-body">
+          <span class="agent-section-label">Named skills</span>
+          <div class="skills-wrap">
+            <span class="skill">Funnel Autopsy</span>
+            <span class="skill">Competitor Scan</span>
+            <span class="skill">Segment Map</span>
+            <span class="skill">Signal Check</span>
+            <span class="skill">Kill/Pivot/Scale</span>
+          </div>
+          <span class="agent-section-label">Core beliefs</span>
+          <ul class="agent-beliefs">
+            <li>Specifics beat generalities. "38% lapsed at day 8" beats "users churn fast."</li>
+            <li>Contradictory data is a finding, not a problem to paper over.</li>
+            <li>Sources or it did not happen.</li>
+          </ul>
+        </div>
+        <div class="agent-opening">
+          <span class="agent-opening-label">Opening question</span>
+          <p>"Do we have the app-event logs from the six months of decline, or are we working from aggregated weekly reports?"</p>
+        </div>
+      </div>
+
+      <!-- Declan -->
+      <div class="agent-card" style="transition-delay:0.1s;">
+        <div class="agent-top">
+          <div class="avatar" style="background:var(--d);">DM</div>
+          <div class="agent-top-text">
+            <h3>Declan Murray</h3>
+            <div class="agent-handle">@Declan &middot; Designer</div>
+          </div>
+        </div>
+        <div class="agent-quote">"Form follows the decision it serves. A loyalty app redesign without a clear user problem is just decoration."</div>
+        <div class="agent-body">
+          <span class="agent-section-label">Named skills</span>
+          <div class="skills-wrap">
+            <span class="skill">Flow Redesign</span>
+            <span class="skill">Reward Architecture</span>
+            <span class="skill">Spec Write-up</span>
+            <span class="skill">Trade-off Map</span>
+            <span class="skill">Edge Case Design</span>
+          </div>
+          <span class="agent-section-label">Core beliefs</span>
+          <ul class="agent-beliefs">
+            <li>The user is the unit of measurement. Confuse a tired commuter at 8am: failed.</li>
+            <li>Constraints are gifts. Name them out loud.</li>
+            <li>Edge cases are where loyalty apps die. Design the empty state on purpose.</li>
+          </ul>
+        </div>
+        <div class="agent-opening">
+          <span class="agent-opening-label">Opening question</span>
+          <p>"What does the current app look like at the moment a user earns their first free drink? Walk me through it."</p>
+        </div>
+      </div>
+
+      <!-- Cormac -->
+      <div class="agent-card" style="transition-delay:0.2s;">
+        <div class="agent-top">
+          <div class="avatar" style="background:var(--m);">CO</div>
+          <div class="agent-top-text">
+            <h3>Cormac O'Brien</h3>
+            <div class="agent-handle">@Cormac &middot; Maker</div>
+          </div>
+        </div>
+        <div class="agent-quote">"Ship working code or do not ship at all. A prototype that does not run is a mood board."</div>
+        <div class="agent-body">
+          <span class="agent-section-label">Named skills</span>
+          <div class="skills-wrap">
+            <span class="skill">Push Notif System</span>
+            <span class="skill">Reward Logic</span>
+            <span class="skill">A/B Harness</span>
+            <span class="skill">Tech Doc</span>
+            <span class="skill">Verify &amp; Test</span>
+          </div>
+          <span class="agent-section-label">Core beliefs</span>
+          <ul class="agent-beliefs">
+            <li>Tests are the spec made executable. No test: the feature does not exist.</li>
+            <li>A small system that runs beats a large system that compiles.</li>
+            <li>If you cannot explain how a feature can fail, you do not understand it.</li>
+          </ul>
+        </div>
+        <div class="agent-opening">
+          <span class="agent-opening-label">Opening question</span>
+          <p>"Has Declan's spec confirmed which platform the app runs on? My first build decision depends on that."</p>
+        </div>
+      </div>
+
+      <!-- Fiona -->
+      <div class="agent-card" style="transition-delay:0.3s;">
+        <div class="agent-top">
+          <div class="avatar" style="background:var(--mk);">FA</div>
+          <div class="agent-top-text">
+            <h3>Fiona Aherne</h3>
+            <div class="agent-handle">@Fiona &middot; Marketer</div>
+          </div>
+        </div>
+        <div class="agent-quote">"Distribution is a product feature, not a phase. If we wait until the rebuild to talk to customers, we have already lost them."</div>
+        <div class="agent-body">
+          <span class="agent-section-label">Named skills</span>
+          <div class="skills-wrap">
+            <span class="skill">Win-back Sequence</span>
+            <span class="skill">Push Copy</span>
+            <span class="skill">Store Collateral</span>
+            <span class="skill">Social Plan</span>
+            <span class="skill">Channel Metrics</span>
+          </div>
+          <span class="agent-section-label">Core beliefs</span>
+          <ul class="agent-beliefs">
+            <li>One sharp story for one real audience beats ten generic ones.</li>
+            <li>Use the customer's words. Mine reviews, do not invent voice.</li>
+            <li>No fake urgency, no dark patterns. Dignity is non-negotiable.</li>
+          </ul>
+        </div>
+        <div class="agent-opening">
+          <span class="agent-opening-label">Opening question</span>
+          <p>"What do the reviews and app-store comments actually say? The best win-back copy is written in the customer's own words."</p>
+        </div>
+      </div>
+
+      <!-- Nuala -->
+      <div class="agent-card" style="transition-delay:0.4s;grid-column:1/-1;max-width:560px;">
+        <div class="agent-top">
+          <div class="avatar" style="background:var(--mg);">NK</div>
+          <div class="agent-top-text">
+            <h3>Nuala Keane</h3>
+            <div class="agent-handle">@Nuala &middot; Manager &middot; Orchestrator</div>
+          </div>
+        </div>
+        <div class="agent-quote">"If I am doing the specialist work, I am not managing. My job is to get the brief right, the handoffs clean, and the synthesis honest."</div>
+        <div class="agent-body">
+          <span class="agent-section-label">Named skills</span>
+          <div class="skills-wrap">
+            <span class="skill">Brief Decompose</span>
+            <span class="skill">Quality Gate</span>
+            <span class="skill">Output Synthesis</span>
+            <span class="skill">Status Report</span>
+            <span class="skill">Blocker Call</span>
+          </div>
+          <span class="agent-section-label">Core beliefs</span>
+          <ul class="agent-beliefs">
+            <li>Context is the bottleneck, not intelligence. Each specialist gets only what they need.</li>
+            <li>Synthesise before delegating. If I cannot explain the last stage in my own words, I did not understand it.</li>
+            <li>Contract before work: output format and success criteria first. Ship over perfect.</li>
+          </ul>
+        </div>
+        <div class="agent-opening">
+          <span class="agent-opening-label">Opening question</span>
+          <p>"What does NorthSouth leadership need to make a decision: a recommendation deck, a working prototype, a campaign brief, or all three? The answer sets the quality gate for every stage."</p>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- FINDINGS -->
+<section class="parallax-section findings-section" id="findings" data-parallax="0.15">
+  <div class="parallax-bg" data-parallax-target="true"></div>
+  <div class="findings-inner">
+    <span class="section-tag reveal">Siobhan's diagnosis</span>
+    <h2 class="reveal">Root causes identified</h2>
+    <p class="findings-sub reveal">Based on F&amp;B loyalty drop-off patterns; to be validated against NorthSouth's own app-event logs.</p>
+    <div class="findings-grid">
+      <div class="finding">
+        <span class="finding-agent" style="color:var(--r);">@Siobhan &middot; Funnel Autopsy</span>
+        <h4>Reward too distant</h4>
+        <p>8 to 10 purchases before the first reward. Most daily coffee buyers see no payoff in their first month and disengage before it arrives.</p>
+        <span class="sev sev-h" style="margin-top:0.8rem;display:inline-block;font-family:'JetBrains Mono',monospace;font-size:0.6rem;letter-spacing:0.1em;padding:3px 8px;border-radius:3px;">High severity</span>
+      </div>
+      <div class="finding">
+        <span class="finding-agent" style="color:var(--r);">@Siobhan &middot; Funnel Autopsy</span>
+        <h4>No post-signup hook</h4>
+        <p>After the first free drink is redeemed, the app sends no meaningful follow-up. No progress indicator, no next milestone, no personalisation.</p>
+        <span class="sev sev-h" style="margin-top:0.8rem;display:inline-block;font-family:'JetBrains Mono',monospace;font-size:0.6rem;letter-spacing:0.1em;padding:3px 8px;border-radius:3px;">High severity</span>
+      </div>
+      <div class="finding">
+        <span class="finding-agent" style="color:var(--r);">@Siobhan &middot; Competitor Scan</span>
+        <h4>Competitors use streaks</h4>
+        <p>Three Dublin competitors use streak mechanics (visit 3 days in a row, get a bonus). NorthSouth's flat stamp card offers no time-based incentive.</p>
+        <span class="sev sev-m" style="margin-top:0.8rem;display:inline-block;font-family:'JetBrains Mono',monospace;font-size:0.6rem;letter-spacing:0.1em;padding:3px 8px;border-radius:3px;">Medium severity</span>
+      </div>
+      <div class="finding">
+        <span class="finding-agent" style="color:var(--r);">@Siobhan &middot; Segment Map</span>
+        <h4>Churn in occasional visitors</h4>
+        <p>Lapsed users skew toward 1 to 2 visits per week. The programme is designed for daily regulars and ignores a large addressable segment.</p>
+        <span class="sev sev-m" style="margin-top:0.8rem;display:inline-block;font-family:'JetBrains Mono',monospace;font-size:0.6rem;letter-spacing:0.1em;padding:3px 8px;border-radius:3px;">Medium severity</span>
+      </div>
+      <div class="finding">
+        <span class="finding-agent" style="color:var(--d);">@Declan &middot; UX Review</span>
+        <h4>Empty state is a dead end</h4>
+        <p>After the first free drink, the app shows a blank stamp card with no explanation of what comes next. The design signals the relationship is over.</p>
+        <span class="sev sev-h" style="margin-top:0.8rem;display:inline-block;font-family:'JetBrains Mono',monospace;font-size:0.6rem;letter-spacing:0.1em;padding:3px 8px;border-radius:3px;">High severity</span>
+      </div>
+      <div class="finding">
+        <span class="finding-agent" style="color:var(--mk);">@Fiona &middot; Message Audit</span>
+        <h4>Generic re-engagement copy</h4>
+        <p>The single win-back email says "We miss you!" with no specific offer, no personalisation, and no single call to action. Easy to fix immediately.</p>
+        <span class="sev sev-q" style="margin-top:0.8rem;display:inline-block;font-family:'JetBrains Mono',monospace;font-size:0.6rem;letter-spacing:0.1em;padding:3px 8px;border-radius:3px;">Quick win</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <p>
+    <span class="gold">NorthSouth Coffee &middot; 5-Agent Loyalty Workflow</span><br>
+    MSc Artificial Intelligence for Business &middot; National College of Ireland &middot; x25155717<br>
+    Built with the Five Innovators framework by Victor del Rosal / fiveinnolabs
+  </p>
+</footer>
+
+<script>
+// NAV shrink on scroll
+const nav = document.getElementById('nav');
+window.addEventListener('scroll', () => {
+  nav.classList.toggle('scrolled', window.scrollY > 60);
+}, {passive:true});
+
+// PARALLAX
+const parallaxSections = document.querySelectorAll('[data-parallax]');
+function updateParallax(){
+  parallaxSections.forEach(sec => {
+    const rect = sec.getBoundingClientRect();
+    const speed = parseFloat(sec.dataset.parallax);
+    const bg = sec.querySelector('[data-parallax-target]');
+    if(!bg) return;
+    const offset = (rect.top / window.innerHeight) * 100 * speed;
+    bg.style.transform = `translateY(${offset}px)`;
+  });
+}
+window.addEventListener('scroll', updateParallax, {passive:true});
+updateParallax();
+
+// SCROLL REVEAL
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(e => {
+    if(e.isIntersecting) e.target.classList.add('visible');
+  });
+}, {threshold:0.12});
+
+document.querySelectorAll('.reveal, .pipe-step, .agent-card, .finding').forEach(el => {
+  observer.observe(el);
+});
+
+// STAGGERED DELAY for pipe steps
+document.querySelectorAll('.pipe-step').forEach((el, i) => {
+  el.style.transitionDelay = `${i * 0.1}s`;
+});
+
+// STAGGERED DELAY for findings
+document.querySelectorAll('.finding').forEach((el, i) => {
+  el.style.transitionDelay = `${i * 0.08}s`;
+});
+</script>
+</body>
+</html>
